@@ -2,16 +2,19 @@
 
 ## Overview
 
-ES Components has been upgraded from React 18.3.1 to React 19.0.0. React 19 includes significant improvements and fixes to React's core, but introduces some breaking changes and incompatibilities with certain dependencies.
+This PR updates the React version used to develop and test ES Components from
+18.3.1 to the 19.x range. The package still declares support for React 17 and
+later. React 19 has breaking changes, so consuming applications should review
+the [official upgrade guide](https://react.dev/blog/2024/04/25/react-19-upgrade-guide)
+and test their own usage.
 
 ## What's New in React 19
 
-- **Automatic JSX Transform**: No need to import React in every file
+- **Modern JSX Transform**: Required by React 19; introduced before React 19
 - **useFormStatus Hook**: Better form handling without additional state management
 - **useActionState Hook**: Enhanced action-based form updates
 - **useOptimistic Hook**: Optimistic UI updates
 - **Improved Server Component Support**: Better integration with server-side rendering
-- **Performance Improvements**: More efficient re-rendering and memory usage
 
 ## Required Changes
 
@@ -23,58 +26,55 @@ Babel was updated to support React 19's automatic JSX transform. The `@babel/pre
 ['@babel/preset-react', { runtime: 'automatic' }];
 ```
 
-**No action required** - this is handled automatically in the build configuration.
+This is handled in the ES Components build. Consuming applications should also
+use the modern JSX transform required by React 19.
 
 ### 2. InputBase Component Fix
 
-The `InputBase` component (styled-component wrapper) was updated to properly forward both component props and validation style props to ensure React 19 compatibility with styled-components:
-
-```jsx
-export const InputBase = styled(InputBaseComponent)`
-  /* styles */
-`;
-
-// InputBaseComponent now properly spreads both:
-const InputBaseComponent = forwardRef((props, ref) => (
-  <input {...props} {...validationStyleProps} ref={ref} />
-));
-```
+`InputBase` was updated to pass validation styles to the styled input while
+preventing style-only props from being forwarded to the DOM.
 
 ### 3. Dependency Updates
 
 The following dependencies were updated for React 19 compatibility:
 
-- `react`: 18.3.1 → 19.0.0
-- `react-dom`: 18.3.1 → 19.0.0
-- `@types/react`: 18.x → 19.0.0
-- `@types/react-dom`: 18.x → 19.0.0
-- `react-is`: 18.2.0 → 19.0.0
-- `react-datepicker`: 6.1.0 → 9.1.0 (for React 19 support - see "ESM `findDOMNode` SyntaxError" below for why this specific major was required)
+- `react` and `react-dom`: `^18.3.1` → `^19.0.0` for development and tests
+- `@types/react` and `@types/react-dom`: 18.x → `^19.0.0`
+- `react-datepicker`: `^6.1.0` → `^9.1.0` (see "ESM `findDOMNode` SyntaxError" below)
 - `date-fns`: 2.x → 4.x (required by `react-datepicker` 9.x)
 - `date-fns-tz`: added as an explicit dependency (an optional peer of `react-datepicker` 9.x's IANA timezone support)
 - `@floating-ui/react`: bumped to 0.27.x (used internally by `react-datepicker` 9.x, and directly by `Tooltip`/`Popup` - see "`@floating-ui/react` 0.27 ref API change" below)
+
+The direct `react-is` dependency remains `^18.2.0`; this PR does not upgrade it.
+ES Components does not import it directly. Version 18 does not recognize React
+19 elements, so consumers should test any tooling that relies on it. Other
+dependencies, including `prop-types`, may use their own copies.
+
+### 4. Package Exports
+
+The package now declares explicit entry points for the main package,
+`es-components/build-utils/jest`, and `es-components/package.json`. Imports of
+other internal paths may no longer work with tools that enforce package
+exports. Replace deep imports with supported entry points where possible and
+test the consuming application's build.
 
 ## Known Incompatibilities
 
 ### Dev-server error overlay blocking Cypress clicks (RESOLVED)
 
-**Update**: This was originally believed to be a `react-modal`/webpack bundling issue requiring a wait
-for `react-modal` v4. That diagnosis was incorrect. The actual root cause has been found and fixed, and
-the previously-skipped Drawer/Popover Cypress suites are re-enabled and passing.
+The dev-server warning overlay blocked Cypress interactions. The previously
+skipped Drawer and Popover suites have been re-enabled.
 
-**Root cause**:
+**Background**:
 
-- `react-datepicker` (used by the `DatePicker` component) depends on `react-onclickoutside`, which calls
-  React's `findDOMNode` API.
-- React 19 removed `findDOMNode` for function components, so this call throws a runtime warning/error.
-- `webpack-dev-server`'s default error overlay (`#webpack-dev-server-client-overlay`) renders this
-  warning as a full-page, full-viewport `<iframe>` that sits on top of the entire styleguide app.
-- Because the overlay covers the whole page (not just the failing component), it silently intercepted
-  **every** Cypress click on **every** page of the dev-only styleguide - including the Drawer and Popover
-  pages, which have nothing to do with `react-datepicker` themselves. This is why the tests appeared to
-  fail specifically on Drawer/Popover even though those components render and work fine.
-- This only affects the local dev server's error overlay; it never affected production builds, consuming
-  applications, or the components' actual runtime behavior.
+- The previous `react-datepicker` version depended on `react-onclickoutside`,
+  which calls React's `findDOMNode` API.
+- React 19 removed `findDOMNode`, so code that depends on it can fail.
+- `webpack-dev-server` can show warnings in a full-page overlay that blocks
+  interactions with the styleguide. The current configuration also notes a
+  webpack warning about an optional `date-fns-tz` dependency.
+- The overlay itself affects the local dev server. The underlying dependency
+  also caused the separate ESM loading issue described below.
 
 **Fix applied** (`styleguide.config.js`):
 
@@ -86,15 +86,8 @@ devServer: {
 }
 ```
 
-This keeps the overlay for real errors but stops non-fatal warnings (like the `findDOMNode` deprecation
-notice) from covering the page during development/Cypress runs.
-
-**Status**:
-
-- ✅ Cypress E2E tests: Drawer and Popover suites are un-skipped and passing (4/4, no `force: true` needed)
-- ✅ Unit tests (Jest): All 221 tests pass with React 19, including drawer/popover tests
-- ✅ Runtime functionality: Drawer and Popover components work correctly in production with React 19
-- ✅ Component APIs: No breaking changes in drawer/popover components
+This keeps the overlay for errors but stops warnings from covering the page
+during development and Cypress runs. It does not fix the underlying warning.
 
 **Follow-up**: `react-datepicker` v9+ has since dropped the `react-onclickoutside` dependency entirely,
 which removes the underlying `findDOMNode` warning (and the more serious ESM `SyntaxError` below) at the
@@ -103,7 +96,7 @@ SyntaxError (RESOLVED)" below.
 
 ### ESM `findDOMNode` SyntaxError (RESOLVED)
 
-**Discovered after the initial React 19 upgrade landed**: the dev-server overlay issue above was
+**Discovered after the initial React 19 upgrade**: the dev-server overlay issue above was
 originally treated as a cosmetic, dev-only warning. A downstream consumer testing real ESM module
 delivery (static `import` resolution, not CommonJS/webpack bundling) found that it is actually a **hard,
 unrecoverable runtime failure** under that loading model:
@@ -112,12 +105,11 @@ unrecoverable runtime failure** under that loading model:
 SyntaxError: The requested module '.../react-dom/19.2.5/index.js' does not provide an export named 'findDOMNode'
 ```
 
-**Root cause**: `react-onclickoutside` (a transitive dependency of `react-datepicker` 6.x-8.x) does
-`import { findDOMNode } from 'react-dom'`. Under CommonJS/webpack bundling this is dead code that merely
-logs a warning if ever reached (as described above). Under real ESM static imports, a named import that
-doesn't exist on the target module is a **module-load-time `SyntaxError`**, not a lazy/runtime one - it
-throws before any of `react-datepicker`'s or the consuming app's own code ever executes, regardless of
-whether `findDOMNode` is actually called.
+**Root cause**: the ESM build of `react-onclickoutside` (a dependency of the
+previous `react-datepicker`) imports `findDOMNode` by name from `react-dom`.
+When an ESM loader cannot find that export, it raises a module-load-time
+`SyntaxError`, even if the function is never called. Other loading methods can
+fail when code actually attempts to call the removed API.
 
 **Fix**: upgrade `react-datepicker` to v9.1.0, which replaces `react-onclickoutside` (and Popper.js)
 internally with `@floating-ui/react` and its own click-outside handling. Confirmed via
@@ -138,36 +130,27 @@ internally with `@floating-ui/react` and its own click-outside handling. Confirm
   present on the v9 type.
 - `@floating-ui/react` 0.27 ref API change - see next section.
 
-**Status**: ✅ `npx tsc --noEmit`, `npm run build`, ESLint, and the full Jest suite (221/221, including
-`DatePicker.specs.tsx`) all pass. `npm audit`'s vulnerability count is unchanged before/after this bump
-(confirmed by comparing against a clean `npm install` on the pre-Step-8 `package.json`), so it is not a
-regression introduced by this change.
-
 ### ESM `findDOMNode` in `react-transition-group`/`react-overlays` (RESOLVED)
 
 **Discovered via a downstream consumer's real ESM load** of a published canary: `react-onclickoutside`
 (above) was not the only `findDOMNode` consumer left in the dependency graph. `react-transition-group`
 (used internally by `Fade`) and `react-overlays` (used internally by `RootCloseWrapper`) both do
-`import ReactDOM from 'react-dom'; ReactDOM.findDOMNode(...)`. Unlike `react-onclickoutside`'s **named**
-import, this is a **default** import, so it does not throw a module-load-time `SyntaxError` (`react-dom`
-19 is CJS, so a default import always resolves to a synthetic default) - but the `findDOMNode` reference
-is still physically present in the built artifact/dependency graph, and this codebase's own usages
-already avoided ever invoking the broken runtime path (`Fade` always passes `nodeRef`;
-`RootCloseWrapper` always passes a plain DOM ref). A strict "zero `findDOMNode` anywhere in the shipped
-graph" validation requirement (not just "never called at runtime") meant this dead code still had to be
-removed, not merely proven unreachable.
+`import ReactDOM from 'react-dom'; ReactDOM.findDOMNode(...)`. These default
+imports differ from the named import above: whether they load depends on the
+module loader's CommonJS interop, but calling the removed API can still fail.
+Both dependencies were removed to eliminate the references from the shipped
+dependency graph.
 
 **Fix**: removed both dependencies entirely rather than patching them:
 
 - `src/components/util/Fade.tsx`: reimplemented as a dependency-free, hooks-based CSS-transition
   component (function components + `useState`/`useEffect`/`requestAnimationFrame`, no
-  `react-transition-group`, no class components). Preserves the full public prop surface (`in`, `appear`,
-  `mountOnEnter`, `unmountOnExit`, `duration`, `opacity`, `onEnter`/`onEntering`/`onEntered`/`onExit`/
-  `onExiting`/`onExited`) since `Fade` is a public top-level export.
-  - `onEnter`/`onExit` fire synchronously when the transition starts; two `requestAnimationFrame` calls
-    let the browser paint the `opacity: 0` frame before flipping to the final opacity (so the CSS
-    transition actually animates), then `onEntering`/`onEntered` fire; `onExiting` fires immediately on
-    exit and `onExited` after `duration` ms (optionally unmounting if `unmountOnExit`).
+  `react-transition-group`, no class components). `Fade` remains a public
+  export with props including `in`, `appear`, `mountOnEnter`, `unmountOnExit`,
+  `duration`, `timeout`, `opacity`, and the transition callbacks.
+  - The enter transition uses two animation frames before `onEntering`, followed
+    by `onEntered` after the transition duration. On exit, `onExiting` runs
+    before the timer and `onExited` runs after it.
 - `src/components/util/RootCloseWrapper.tsx`: reimplemented click-outside/escape-to-close detection with
   native `document` `click`/`keyup` listeners and the wrapper's own ref, instead of `react-overlays`'s
   `useRootClose`. `RootCloseWrapper` is internal-only (not a public export), so no prop-surface
@@ -176,11 +159,7 @@ removed, not merely proven unreachable.
   `package.json`, and dropped `react-transition-group` from rollup's `ALWAYS_BUNDLED_DEPS` force-bundle
   list (see `config/getPackageExternals.mjs`) since it is no longer a dependency at all.
 
-**Status**: ✅ Confirmed via `npm ls react-transition-group react-overlays` (fully absent from the tree),
-and via a string scan of the built `cjs/index.js`, `lib/index.js`, and `bundle/main.min.js` artifacts for
-`findDOMNode`/`react-transition-group`/`react-overlays` (zero matches). `npx tsc --noEmit`, ESLint, and
-the full Jest suite (44/44 suites, 221/221 tests, including `Tooltip`, `Popover`, `Menu`, and
-`DropdownButton` specs) all pass.
+The lockfile no longer includes `react-transition-group` or `react-overlays`.
 
 ### `@floating-ui/react` 0.27 ref API change (RESOLVED)
 
@@ -189,9 +168,8 @@ repo's own direct dependency on it too (used by `Tooltip` and `Popup`). That ver
 `useFloating()`'s callback refs from top-level `reference`/`floating` properties into a nested
 `refs: { setReference, setFloating }` object. `Tooltip.tsx` and `Popup.tsx` were updated accordingly, and
 each setter is wrapped in a memoized local callback (rather than passed by bare reference) to satisfy
-`@typescript-eslint/unbound-method`. Verified via the `Tooltip.specs.tsx`/`Popover.specs.tsx` Jest specs
-and the `popover-tests.cy.js` Cypress E2E spec (both passing), confirming tooltip/popover positioning and
-open/close behavior are unchanged.
+`@typescript-eslint/unbound-method`. Tooltip and popover positioning and open/close behavior should be
+checked in consuming applications.
 
 ### TypeScript build errors (RESOLVED)
 
@@ -210,55 +188,49 @@ because the test pipeline only runs Jest, not `tsc`/`npm run build`. These have 
   static, which React types as `any`) were replaced with typed inline validators or explicit casts to
   satisfy `@typescript-eslint/no-unsafe-assignment`/`no-unsafe-member-access`.
 
-**Verification**: `npx tsc --noEmit` reports 0 errors, `npm run build` succeeds, ESLint reports 0 errors
-on all touched files, and the full Jest suite passes (221/221).
-
 ## Testing
 
-### Jest Unit Tests
-
-All 221 unit tests pass with React 19:
+From the repository root, run the unit tests and the ES Components build:
 
 ```bash
-npm run test
-# Result: 44 test suites, 221 tests passed ✅
+npm test
+npm run build --workspace es-components
 ```
 
-### Cypress E2E Tests
-
-Drawer and Popover E2E tests are re-enabled and passing (see "Known Incompatibilities" above for the
-root cause that previously required skipping them):
+To run Cypress locally, start the styleguide from `packages/es-components` with
+`npm start`, wait for it to be available, then run in a second terminal:
 
 ```bash
+cd packages/es-components
 npx cypress run
-# Result: Drawer and Popover suites pass (4/4), no force:true needed
 ```
+
+A downstream application was tested with an earlier canary build without
+reported errors. This does not verify every application or usage.
 
 ## Migration Path for Downstream Projects
 
 If you're using ES Components in your project:
 
-1. **Update ES Components** to this version (v21.16.0+)
-2. **Update React** to 19.0.0 or compatible version
-3. **No other action needed** - all component APIs remain the same
+1. Update ES Components to a release that includes this PR once one is available.
+2. Update React and React DOM to compatible React 19 versions, including their
+   types if your application uses TypeScript.
+3. Review the [React 19 upgrade guide](https://react.dev/blog/2024/04/25/react-19-upgrade-guide),
+   check for affected deep imports, and test your application.
 
 ### Breaking Changes
 
-- None related to ES Components
-- React 19 itself has no breaking changes to component APIs (only internal improvements)
-
-## Performance Impact
-
-- ✅ Improved rendering performance
-- ✅ Better memory management
-- ✅ Smaller bundle sizes with automatic JSX transform
+- React 19 removes APIs including `findDOMNode`, function-component
+  `defaultProps`, and React's automatic `propTypes` checks.
+- ES Components now restricts package subpath imports through its `exports`
+  field. Existing deep imports may need to change.
 
 ## Support & Troubleshooting
 
 For issues upgrading to React 19:
 
 1. **Official React 19 Documentation**: https://react.dev/blog/2024/12/05/react-19
-2. **React 19 Migration Guide**: https://react.dev/blog/2024/12/05/react-19-migration
+2. **React 19 Migration Guide**: https://react.dev/blog/2024/04/25/react-19-upgrade-guide
 3. **Check React 19 Compatibility**: https://react19.codethon.io/ (community compatibility tracker)
 4. **Review component usage**: Ensure no deprecated React patterns are used
 5. **Test thoroughly**: Run full test suite before deploying
@@ -287,10 +259,8 @@ If you encounter React 19 compatibility issues:
 
 ## Timeline
 
-- **Completed**: React 19 core upgrade and validation - `defaultProps` removal, `styled-components` peer
-  dependency, TypeScript build errors, ESLint errors, and the Drawer/Popover Cypress overlay issue are all
-  resolved. `npx tsc --noEmit`, `npm run build`, `eslint`, the full Jest suite, and the Drawer/Popover
-  Cypress suites all pass.
+- **Completed in this PR**: React 19 compatibility changes, including `defaultProps` removal,
+  TypeScript fixes, and the Drawer/Popover Cypress overlay fix.
 - **Completed**: `react-datepicker` upgraded 6.1.0 → 9.1.0 (with `date-fns` 2.x → 4.x and
   `@floating-ui/react` bumped to 0.27.x), closing the ESM `findDOMNode` `SyntaxError` gap described above.
   This was initially deferred as a "future" item but was escalated to required scope after a downstream
@@ -310,8 +280,8 @@ Reviewers and QA verifying this upgrade should pay particular attention to:
   optional in the public prop types (previously enforced via `defaultProps`, which React 19 removed) -
   verify custom/consumer usages that don't pass these props still render with correct default validation
   styling.
-- **`DatePicker`**: `propTypes` typing changed (the removed `React.WeakValidationMap` was replaced) -
-  verify prop-types warnings still fire correctly in development for invalid props. Additionally,
+- **`DatePicker`**: `propTypes` typing changed (the removed `React.WeakValidationMap` was replaced).
+  React 19 no longer performs automatic `propTypes` checks, so do not rely on those warnings. Additionally,
   `react-datepicker` was upgraded 6.1.0 → 9.1.0 as part of this work (non-generic prop types, new
   `@floating-ui/react`-based positioning internally replacing Popper.js/`react-onclickoutside`) - verify
   single-date, range (`selectsRange`), and month/quarter/year custom-render usages all still work, along

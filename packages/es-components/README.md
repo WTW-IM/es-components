@@ -7,7 +7,7 @@
 
 - **Recommended**: React 19.0.0+
 - **Also Supported**: React 17+
-- **Note**: For React 18 → React 19 migration, see [Migration Guide](../../migrations/react-18-to-react-19.md)
+- **Note**: For React 18 → React 19 migration, see [Migration Guide](../../migrations/react/react-18-to-react-19.md)
 
 ## Documentation and Demos
 

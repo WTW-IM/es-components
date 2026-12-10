@@ -1,6 +1,6 @@
 name: Cypress CI
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize]
   push:
     branches:
@@ -13,12 +13,12 @@ env:
 jobs:
   run-cypress:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
-          token: ${{ secrets.PIPELINE_BOT_PAT }}
-          ref: ${{ github.head_ref || github.ref }}
-          repository: ${{ (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name) || github.repository  }}
+          persist-credentials: false
           fetch-depth: 0
 
       - uses: actions/setup-node@v4
@@ -60,16 +60,8 @@ jobs:
       - run: npm run cypressreport
         working-directory: ${{ env.ES_COMPONENTS_DIR }}
 
-      - name: Create Status check based on merged cypress results
-        if: always()
-        id: process-cypress
-        uses: im-open/process-cypress-test-results@v2
+      - name: Upload Cypress report
+        uses: actions/upload-artifact@v4
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          results-file: ${{ env.ES_COMPONENTS_DIR }}/raw-results.json
-          report-name: 'Cypress ${{ github.run_number }}'
-          create-status-check: true
-          create-pr-comment: true
-          update-comment-if-one-exists: true
-          ignore-test-failures: false
-          timezone: 'america/denver'
+          name: cypress-report
+          path: ${{ env.ES_COMPONENTS_DIR }}/cypress-results

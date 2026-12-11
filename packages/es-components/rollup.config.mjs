@@ -50,6 +50,22 @@ const normalizeStyledGlobal = () => ({
   }
 });
 
+const jsxRuntimeIds = ['react/jsx-runtime', 'react/jsx-dev-runtime'];
+
+// UMD hosts only provide the React/ReactDOM/styled globals, so the automatic
+// JSX runtime must be bundled instead of left as an unresolved global. A
+// createElement-based shim works with every supported React version, whereas
+// a bundled copy of React 19's runtime would produce elements React 18 rejects.
+function bundleUmdJsxRuntime() {
+  const shimPath = path.resolve('src/build-utils/umd-jsx-runtime.ts');
+  return {
+    name: 'bundle-umd-jsx-runtime',
+    resolveId(id) {
+      return jsxRuntimeIds.includes(id) ? shimPath : null;
+    }
+  };
+}
+
 // Marks the cjs/ and lib/ output directories with their own package.json
 // so Node and ESM-aware tooling (e.g. esm.sh) can resolve each format
 // unambiguously instead of guessing from the ambiguous .js extension.
@@ -148,8 +164,11 @@ export default async args => {
         ]
       },
       context: 'window',
-      external: peerDepExternal,
+      external: id =>
+        !jsxRuntimeIds.includes(id) &&
+        peerDepExternal.some(pattern => pattern.test(id)),
       plugins: [
+        bundleUmdJsxRuntime(),
         resolve({
           extensions,
           preferBuiltins: true

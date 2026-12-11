@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [21.16.1-pre-prod.4](https://github.com/WTW-IM/es-components/compare/v21.16.1-pre-prod.3...v21.16.1-pre-prod.4) (2026-12-11)
+
+### Fix
+
+- bundle createElement-based JSX runtime in UMD build ([031cb87](https://github.com/WTW-IM/es-components/commit/031cb8761b1bbdb6a3d1dbfd36a838b54b4a0a5b))
+
 ## [21.16.1-pre-prod.3](https://github.com/WTW-IM/es-components/compare/v21.16.1-pre-prod.2...v21.16.1-pre-prod.3) (2026-12-11)
 
 ### Build

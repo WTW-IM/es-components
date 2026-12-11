@@ -3,6 +3,40 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [21.16.1-pre-prod.3](https://github.com/WTW-IM/es-components/compare/v21.16.1-pre-prod.2...v21.16.1-pre-prod.3) (2026-12-11)
+
+### Docs
+
+- group React migration guides ([96954a8](https://github.com/WTW-IM/es-components/commit/96954a872b872239cadfaeb21d2af98dcee2b086))
+
+### Fix
+
+- adapt DatePicker, Tooltip, and Popup to react-datepicker v9 and floating-ui 0.27 ([c942676](https://github.com/WTW-IM/es-components/commit/c942676a5d2ebbdb2b750414bcb00c481e2ed416))
+- eliminate remaining findDOMNode consumers (react-transition-group, react-overlays) ([e4a63ff](https://github.com/WTW-IM/es-components/commit/e4a63ffeb78e287fc1648cf391d397f8a42aa7d1))
+- finalize React 19 upgrade changes ([116db7e](https://github.com/WTW-IM/es-components/commit/116db7e42ec368d399629624e23306acd043340c))
+- make es-components lib/cjs output resolvable by strict ESM loaders ([eeab0d5](https://github.com/WTW-IM/es-components/commit/eeab0d53b0c95d78a6ca28e38f945ba90cf91fb9))
+- remove defaultProps from base primitive components (batch A) ([a67d9ee](https://github.com/WTW-IM/es-components/commit/a67d9ee6ba287e919bb9026fd99c365782505390))
+- remove defaultProps from containers batch B (Drawer, Fieldset, Form, Heading) ([03e54ea](https://github.com/WTW-IM/es-components/commit/03e54eaf3a926b4151a4e416a24f5e802da0d948))
+- remove defaultProps from containers batch C (Table, Tab, Tooltip, misc) ([0a22d3c](https://github.com/WTW-IM/es-components/commit/0a22d3ca966420c61fc774efa2240fd975f9db1a))
+- remove defaultProps from controls batch D (AdditionalHelp, Dropdown, Textbox) ([ee67fdf](https://github.com/WTW-IM/es-components/commit/ee67fdf124d2af1951d53b1057824fa4e823528f))
+- remove defaultProps from patterns/navigation batch E (final defaultProps batch) ([0e0afe8](https://github.com/WTW-IM/es-components/commit/0e0afe809f5263a7ec6aa29d7327f5828fa768a7))
+- remove stale react-overlays webpack transpile include in styleguide.config.js ([9d74b10](https://github.com/WTW-IM/es-components/commit/9d74b10366166af16dfd855dba958cced0ecf1a4))
+- resolve ESLint errors in InputBase component ([8bdf24b](https://github.com/WTW-IM/es-components/commit/8bdf24b9c1163d713caab34533bfac30b5c55857))
+- resolve pre-existing react-hooks/refs lint errors blocking CI ([c9700a2](https://github.com/WTW-IM/es-components/commit/c9700a2383466fb61bc9545dc05007ccd67cc313))
+- resolve React 19 JSX.IntrinsicElements typing regression ([098bf2e](https://github.com/WTW-IM/es-components/commit/098bf2e43a9183c4a6f1dc44879b68ae8818daf1))
+- resolve remaining ESLint errors in files touched by the React 19 upgrade ([9b03675](https://github.com/WTW-IM/es-components/commit/9b03675f14ba2e630683fb9abd0b904f35fc5fa5))
+- resolve styled component prop type errors in InputBase ([89315a4](https://github.com/WTW-IM/es-components/commit/89315a4f2b1f534da63740b50bf7ec0c54016f1c))
+- resolve TypeScript errors from React 19 upgrade ([71d5b38](https://github.com/WTW-IM/es-components/commit/71d5b38324e784b636b4b19134671dff921c7639))
+- revert stale styled-components peerDependency range to ^6 ([22f7607](https://github.com/WTW-IM/es-components/commit/22f76073f652c1357e07c5e7a1c25d4724489c69)), closes [#920](https://github.com/WTW-IM/es-components/issues/920) [#920](https://github.com/WTW-IM/es-components/issues/920)
+- un-skip Drawer/Popover Cypress tests, fix dev-server overlay ([8c63fa2](https://github.com/WTW-IM/es-components/commit/8c63fa2ef0f8ed056e4cf6718e507ad289db9f64))
+- wrap process in parenthesis in webpack DefinePlugin ([49ec8cb](https://github.com/WTW-IM/es-components/commit/49ec8cbf35805ad3b989b29e6deee90844c2e7bb))
+- wrap process in parenthesis in webpack DefinePlugin ([5e29554](https://github.com/WTW-IM/es-components/commit/5e2955471fc70efa7568e20b8ebedfb2966efeba))
+
+### Upgrade
+
+- bump react-datepicker 6->9 and date-fns 2->4 for React 19 ESM compat ([aa69413](https://github.com/WTW-IM/es-components/commit/aa69413d889cffa90e60936d820fd6e72e760fe8))
+- upgrade to React v19 ([327f4ed](https://github.com/WTW-IM/es-components/commit/327f4ed5df1576da313f68c4f8108a09ac242ad8))
+
 ## [21.16.1-pre-prod.2](https://github.com/WTW-IM/es-components/compare/v21.16.1-pre-prod.1...v21.16.1-pre-prod.2) (2026-11-06)
 
 ### Fix

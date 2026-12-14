@@ -7,10 +7,9 @@ on:
 permissions:
   id-token: write # Required for OIDC
   contents: write
-  actions: write
-  attestations: write
 
 env:
+  # Fallback until OIDC trusted publishing is verified; remove afterwards.
   NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
 jobs:
@@ -31,6 +30,9 @@ jobs:
           cache: 'npm'
           registry-url: 'https://registry.npmjs.org'
 
+      - name: Update npm for trusted publishing
+        run: npm install -g npm@^11.5.1 # OIDC publishing needs npm >= 11.5.1
+
       - run: |
           npm ci --prefer-offline --no-audit
 
@@ -43,7 +45,7 @@ jobs:
         run: |
           preId=$(git rev-parse --abbrev-ref HEAD | tr "[:upper:]" "[:lower:]")
           echo "Publishing a canary release..."
-          npx lerna publish \
+          bash workflow-helpers/publish-with-auth-hint.sh npx lerna publish \
             --canary \
             --force-publish \
             --preid canary-$preId \

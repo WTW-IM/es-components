@@ -56,3 +56,18 @@ packages
 npm run build (build javascript)
 npm start (run the styleguide on localhost:6060)
 ```
+
+## Verifying npm publishes
+
+Packages are published to npm from GitHub Actions using npm trusted publishing (OIDC). npm falls back
+to a stored token if OIDC fails, so a successful run does not prove OIDC was used. After a release, run:
+
+```
+pwsh workflow-helpers/check-npm-oidc.ps1
+```
+
+It prints the publisher of the `latest`, `pre-prod` and `canary` version of each package. A healthy
+publish shows `publisher=GitHub Actions | trusted=yes | provenance=yes`. A person's name with `trusted=no`
+means the token fallback was used, so check that workflow's Trusted Publisher entry on npmjs.com
+(organization `WTW-IM`, repository `es-components`, the workflow filename, and the `canary` environment
+for `canary-publish.yml` only).

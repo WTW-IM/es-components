@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [21.16.1-pre-prod.5](https://github.com/WTW-IM/es-components/compare/v21.16.1-pre-prod.4...v21.16.1-pre-prod.5) (2026-12-14)
+
+### Fix
+
+- preserve shadow-root popup styling ([53d2d64](https://github.com/WTW-IM/es-components/commit/53d2d6400d2680fb90c8d6ac95044034d8546255))
+
 ## [21.16.1-pre-prod.4](https://github.com/WTW-IM/es-components/compare/v21.16.1-pre-prod.3...v21.16.1-pre-prod.4) (2026-12-11)
 
 ### Fix

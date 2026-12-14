@@ -1,6 +1,6 @@
 name: CI
 on:
-  pull_request_target:
+  pull_request:
   push:
     branches:
       - main
@@ -21,18 +21,14 @@ jobs:
       pull-requests: write
       checks: write
     strategy:
+      fail-fast: false
       matrix:
         node: [lts/*, node]
     steps:
       - name: Checkout
         uses: actions/checkout@v6
         with:
-          token: ${{ secrets.PIPELINE_BOT_PAT }}
-          ref: ${{ github.head_ref || github.ref }}
-          repository: ${{ (
-            github.event_name == 'pull_request_target' &&
-            github.event.pull_request.head.repo.full_name
-            ) || github.repository }}
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Use Node Version
@@ -48,22 +44,15 @@ jobs:
 
       - name: Run Lint
         working-directory: packages/es-components
-        if: ${{ github.event_name == 'pull_request_target' }}
+        if: ${{ github.event_name == 'pull_request' }}
         continue-on-error: true
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
           npx eslint \
-            --output-file eslint_report.json \
-            --format json \
             --no-error-on-unmatched-pattern \
             --cache \
-            $(git diff origin/${{ github.base_ref }} --name-only --relative)
-
-      - name: Annotate JS Linting Results
-        if: ${{ github.event_name == 'pull_request_target' }}
-        uses: ataylorme/eslint-annotate-action@v2
-        with:
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-          report-json: packages/es-components/eslint_report.json
+            $(git diff "origin/$BASE_REF" --name-only --relative)
 
       - name: Run Tests
         run: |

@@ -1,5 +1,8 @@
 Use a `Tooltip` component to display a small hover tip over content.
 
+The tooltip is portaled into the trigger's root (document body or shadow root).
+When using shadow DOM, target styled-components styles into that shadow root with `StyleSheetManager`.
+
 ### Basic Tooltip:
 
 ```javascript

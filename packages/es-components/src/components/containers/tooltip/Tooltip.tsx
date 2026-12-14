@@ -163,7 +163,7 @@ const Tooltip = React.forwardRef<HTMLButtonElement, TooltipProps>(
 
     const getTopIndex = useTopZIndex();
     const tooltipId = name ? `es-tooltip__${name}` : undefined;
-    const [rootNode, rootNodeRef] = useRootNode(document.body);
+    const [rootNode, rootNodeRef] = useRootNode();
     const arrowRef = useRef<HTMLDivElement>(null);
     const autoPlacementMiddleware = position
       ? [flip()]
@@ -250,7 +250,8 @@ const Tooltip = React.forwardRef<HTMLButtonElement, TooltipProps>(
             {content}
           </ScreenReaderContent>
         )}
-        <FloatingPortal root={rootNode}>
+        {/* A null root waits for the trigger's root instead of defaulting to body. */}
+        <FloatingPortal root={rootNode ?? null}>
           <Fade in={show} mountOnEnter unmountOnExit>
             <InnerTooltip
               ref={floatingTooltipRef}

@@ -1,6 +1,9 @@
 Popover utilizes a [render prop](https://reactjs.org/docs/render-props.html) to display the popover trigger, which is typically a button component.
 This function will require `ref`, `toggleShow`, and `isOpen` parameters to function properly.
 
+The popup is portaled into the trigger's root (document body or shadow root).
+When using shadow DOM, target styled-components styles into that shadow root with `StyleSheetManager`.
+
 ```
 import React from 'react';
 import Button from '../../controls/buttons/Button';

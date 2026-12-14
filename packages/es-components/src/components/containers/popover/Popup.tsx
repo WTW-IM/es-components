@@ -245,7 +245,7 @@ const Popup = React.forwardRef<HTMLDivElement, PopupProps>(
     forwardedRef
   ) {
     const arrowValues = getArrowValues(arrowSize);
-    const [rootNode, rootNodeRef] = useRootNode(document.body);
+    const [rootNode, rootNodeRef] = useRootNode();
     const arrowRef = useRef<HTMLDivElement>(null);
     const getTopIndex = useTopZIndex();
 
@@ -319,7 +319,8 @@ const Popup = React.forwardRef<HTMLDivElement, PopupProps>(
         >
           {trigger}
         </div>
-        <FloatingPortal root={rootNode}>
+        {/* A null root waits for the trigger's root instead of defaulting to body. */}
+        <FloatingPortal root={rootNode ?? null}>
           <Fade
             in={isOpen}
             duration={transitionTimeout}

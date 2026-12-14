@@ -8,10 +8,6 @@ permissions:
   id-token: write # Required for OIDC
   contents: write
 
-env:
-  # Fallback until OIDC trusted publishing is verified; remove afterwards.
-  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
 jobs:
   deploy_canary:
     name: Build And Deploy Canary Release

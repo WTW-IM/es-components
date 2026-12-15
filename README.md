@@ -60,7 +60,9 @@ npm start (run the styleguide on localhost:6060)
 ## Verifying npm publishes
 
 Packages are published to npm from GitHub Actions using npm trusted publishing (OIDC). npm falls back
-to a stored token if OIDC fails, so a successful run does not prove OIDC was used. After a release, run:
+to a stored token if OIDC fails, so a successful run does not prove OIDC was used. Each publish job now
+checks the registry automatically and fails if the published package was not trusted. To inspect all
+release tags manually, run:
 
 ```
 pwsh workflow-helpers/check-npm-oidc.ps1

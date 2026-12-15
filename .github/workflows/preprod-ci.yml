@@ -7,15 +7,14 @@ on:
 permissions:
   contents: read
 
-env:
-  # Fallback until OIDC trusted publishing is verified; remove afterwards.
-  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
 jobs:
   pre-prod-release:
     if: ${{ github.ref == 'refs/heads/pre-prod' && !contains(github.event.head_commit.message, '[skip-release]') }}
     name: Publish Pre-Prod NPM Packages
     runs-on: ubuntu-latest
+    env:
+      # Fallback until OIDC trusted publishing is verified; remove afterwards.
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
     permissions:
       id-token: write # Required for OIDC
       contents: write
@@ -55,6 +54,11 @@ jobs:
             --preid pre-prod \
             --allow-branch pre-prod \
             --yes
+
+      - name: Verify npm trusted publishing
+        shell: pwsh
+        run: ./workflow-helpers/check-npm-oidc.ps1 -Tags pre-prod -FailOnUntrusted
+
   docs:
     if: ${{ github.ref == 'refs/heads/pre-prod' }}
     needs: pre-prod-release

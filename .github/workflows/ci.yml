@@ -8,10 +8,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # Fallback until OIDC trusted publishing is verified; remove afterwards.
-  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
 jobs:
   test:
     name: Test with Node v${{matrix.node}}
@@ -63,6 +59,9 @@ jobs:
     needs: [test]
     name: Publish NPM Packages
     runs-on: ubuntu-latest
+    env:
+      # Fallback until OIDC trusted publishing is verified; remove afterwards.
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
     permissions:
       id-token: write # Required for OIDC
       contents: write
@@ -100,11 +99,18 @@ jobs:
             --conventional-graduate \
             --yes
 
+      - name: Verify npm trusted publishing
+        shell: pwsh
+        run: ./workflow-helpers/check-npm-oidc.ps1 -Tags latest -FailOnUntrusted
+
   npm_prerelease:
     if: ${{ github.ref == 'refs/heads/main' }}
     needs: [test, npm]
     name: Pre-Prod Publish
     runs-on: ubuntu-latest
+    env:
+      # Fallback until OIDC trusted publishing is verified; remove afterwards.
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
     permissions:
       id-token: write # Required for OIDC
       contents: write
@@ -153,6 +159,10 @@ jobs:
             --preid pre-prod \
             --allow-branch pre-prod \
             --yes
+
+      - name: Verify npm trusted publishing
+        shell: pwsh
+        run: ./workflow-helpers/check-npm-oidc.ps1 -Tags pre-prod -FailOnUntrusted
 
   docs:
     if: ${{ github.ref == 'refs/heads/main' }}

@@ -1,17 +1,19 @@
 import React from 'react';
 
-import { screen, waitFor } from '@testing-library/react';
+import { createPortal } from 'react-dom';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import viaTheme from 'es-components-via-theme';
 import Popover, { RenderTriggerParams, PopoverProps } from './Popover';
+import Popup from './Popup';
 import OriginalButton from '../../controls/buttons/Button';
 import { renderWithTheme } from '../../util/test-utils';
 
 const Button = OriginalButton as ReturnType<
   typeof React.forwardRef<
     HTMLElement | undefined,
-    JSX.IntrinsicElements['button'] & {
+    React.JSX.IntrinsicElements['button'] & {
       styleType: keyof (typeof viaTheme)['buttonStyles']['button']['variant'];
     }
   >
@@ -98,3 +100,107 @@ it('sets focus on a focusable element within the content', async () => {
   const dialog = await screen.findByRole('dialog');
   expect(dialog).toHaveFocus();
 });
+
+it.each([false, true])(
+  'preserves shadow-root placement, focus and dismissal (StrictMode: %s)',
+  async strictMode => {
+    const user = userEvent.setup();
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const shadowRoot = host.attachShadow({ mode: 'open' });
+    const container = document.createElement('div');
+    shadowRoot.appendChild(container);
+    const popover = createPortal(<TestPopover />, container);
+    const { unmount } = renderWithTheme(
+      strictMode ? <React.StrictMode>{popover}</React.StrictMode> : popover
+    );
+
+    try {
+      // screen does not traverse shadow roots; query the portal boundary directly.
+      // eslint-disable-next-line testing-library/no-node-access
+      const queryDialog = () => shadowRoot.querySelector('[role="dialog"]');
+      // eslint-disable-next-line testing-library/no-node-access
+      const getActiveElement = () => shadowRoot.activeElement;
+      const trigger = within(container).getByRole('button', {
+        name: 'Popover Trigger Button'
+      });
+      await user.click(trigger);
+      await waitFor(() => expect(queryDialog()).toBeInTheDocument());
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await waitFor(() => expect(getActiveElement()).toBe(queryDialog()));
+
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(queryDialog()).toBeNull());
+      expect(getActiveElement()).toBe(trigger);
+
+      await user.click(trigger);
+      await waitFor(() => expect(queryDialog()).toBeInTheDocument());
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+      await user.click(document.body);
+      await waitFor(() => expect(queryDialog()).toBeNull());
+      expect(getActiveElement()).toBe(trigger);
+    } finally {
+      unmount();
+      host.remove();
+    }
+  }
+);
+
+it('preserves the outside-click opt-out while allowing Escape dismissal', async () => {
+  const user = userEvent.setup();
+  renderWithTheme(<TestPopover disableRootClose />);
+  const trigger = screen.getByRole('button', {
+    name: 'Popover Trigger Button'
+  });
+  await user.click(trigger);
+  const dialog = await screen.findByRole('dialog');
+
+  await user.click(document.body);
+  expect(dialog).toBeVisible();
+
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  expect(trigger).toHaveFocus();
+});
+
+it.each(['document', 'shadow'] as const)(
+  'supports an initially open popup and cleans up its portal in a %s root',
+  async rootType => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root =
+      rootType === 'shadow' ? host.attachShadow({ mode: 'open' }) : document;
+    const container = document.createElement('div');
+    (root === document ? host : root).appendChild(container);
+    const { unmount } = renderWithTheme(
+      createPortal(
+        <Popup
+          trigger={<button type="button">Initially open trigger</button>}
+          transitionIn
+          setIsOpen={jest.fn()}
+          disableRootClose={false}
+        >
+          Initial popup content
+        </Popup>,
+        container
+      )
+    );
+
+    try {
+      // eslint-disable-next-line testing-library/no-node-access
+      const queryPortal = () => root.querySelector('[data-floating-ui-portal]');
+      await waitFor(() =>
+        expect(queryPortal()).toHaveTextContent('Initial popup content')
+      );
+      const portal = queryPortal();
+
+      unmount();
+      expect(queryPortal()).toBeNull();
+      expect(portal).not.toBeInTheDocument();
+    } finally {
+      unmount();
+      host.remove();
+    }
+  }
+);

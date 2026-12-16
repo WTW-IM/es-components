@@ -1,0 +1,42 @@
+name: Consumer upgrade impact
+
+on:
+  workflow_dispatch:
+    inputs:
+      from_ref:
+        description: Current es-components release tag or commit
+        required: true
+        type: string
+      to_ref:
+        description: Target es-components release tag or commit
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  impact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test impact analysis
+        run: python3 -m unittest discover -s workflow-helpers -p test_consumer_impact.py
+      - name: Analyze accessible consumers
+        env:
+          GH_TOKEN: ${{ secrets.CONSUMER_READ_TOKEN }}
+          FROM_REF: ${{ inputs.from_ref }}
+          TO_REF: ${{ inputs.to_ref }}
+        run: python3 workflow-helpers/consumer_impact.py
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: consumer-upgrade-impact
+          path: consumer-impact-report.json
+          if-no-files-found: warn
+          retention-days: 7

@@ -1,5 +1,9 @@
 name: Lint Commit Messages
-on: [pull_request_target]
+on: [pull_request]
+
+permissions:
+  contents: read
+  pull-requests: read
 
 jobs:
   commitlint:
@@ -9,7 +13,7 @@ jobs:
       - name: Checkout Repo
         uses: actions/checkout@v6
         with:
-          token: ${{ secrets.PIPELINE_BOT_PAT }}
+          persist-credentials: false
           fetch-depth: 0
 
       - uses: actions/setup-node@v6
@@ -18,31 +22,5 @@ jobs:
           cache: 'npm'
           registry-url: 'https://registry.npmjs.org'
 
-      - name: Ensure full history
-        run: |
-          git remote add upstream ${{ github.event.pull_request.head.repo.clone_url }}
-          git fetch upstream
-
       - id: commitlint
         uses: wagoid/commitlint-github-action@v5
-
-      - id: lint_results_msg
-        name: Generate Lint Results Message
-        if: always()
-        env:
-          COMMIT_RESPONSE: ${{ steps.commitlint.outputs.results }}
-        run: |
-          npm i commander
-          npm i @actions/core
-          node ./workflow-helpers/generate-commitlint-response.mjs --results "$COMMIT_RESPONSE"
-
-      - name: Post comment
-        if: ${{ always() }}
-        uses: mshick/add-pr-comment@v1
-        with:
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-          repo-token-user-login: 'github-actions[bot]'
-          message: |
-            ## Commitlint
-
-            ${{ steps.lint_results_msg.outputs.msg }}

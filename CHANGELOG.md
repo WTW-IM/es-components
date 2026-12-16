@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [21.16.1](https://github.com/WTW-IM/es-components/compare/v21.16.1-pre-prod.5...v21.16.1) (2026-12-16)
+
+**Note:** Version bump only for package es-components-monorepo
+
 ## [21.16.1-pre-prod.5](https://github.com/WTW-IM/es-components/compare/v21.16.1-pre-prod.4...v21.16.1-pre-prod.5) (2026-12-14)
 
 ### Fix

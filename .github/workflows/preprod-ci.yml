@@ -5,19 +5,19 @@ on:
       - pre-prod
 
 permissions:
-  id-token: write # Required for OIDC
-  contents: write
-  actions: write
-  attestations: write
-
-env:
-  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+  contents: read
 
 jobs:
   pre-prod-release:
     if: ${{ github.ref == 'refs/heads/pre-prod' && !contains(github.event.head_commit.message, '[skip-release]') }}
     name: Publish Pre-Prod NPM Packages
     runs-on: ubuntu-latest
+    env:
+      # Fallback until OIDC trusted publishing is verified; remove afterwards.
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+    permissions:
+      id-token: write # Required for OIDC
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -32,6 +32,9 @@ jobs:
           cache: 'npm'
           registry-url: 'https://registry.npmjs.org'
 
+      - name: Update npm for trusted publishing
+        run: npm install -g npm@^11.5.1 # OIDC publishing needs npm >= 11.5.1
+
       - name: Install Dependencies
         run: |
           npm ci --prefer-offline --no-audit
@@ -43,7 +46,7 @@ jobs:
 
       - name: Lerna Publish
         run: |
-          npx lerna publish \
+          bash workflow-helpers/publish-with-auth-hint.sh npx lerna publish \
             --conventional-commits \
             --changelog-preset @aabenoja/conventional-changelog-eslint-lerna \
             --conventional-prerelease \
@@ -51,11 +54,18 @@ jobs:
             --preid pre-prod \
             --allow-branch pre-prod \
             --yes
+
+      - name: Verify npm trusted publishing
+        shell: pwsh
+        run: ./workflow-helpers/check-npm-oidc.ps1 -Tags pre-prod -FailOnUntrusted
+
   docs:
     if: ${{ github.ref == 'refs/heads/pre-prod' }}
     needs: pre-prod-release
     name: Publish Docs to GH Pages
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v6

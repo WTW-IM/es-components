@@ -173,7 +173,8 @@ const HorizontalScrollWrapper = React.forwardRef<
   );
 
   useEffect(() => {
-    resetPosition();
+    const frame = requestAnimationFrame(resetPosition);
+    return () => cancelAnimationFrame(frame);
   }, [resetPosition, windowWidth, windowHeight]);
 
   useEffect(() => {
@@ -234,10 +235,14 @@ const HorizontalScrollWrapper = React.forwardRef<
     [slideAmount, scrollContainer]
   );
 
-  /* eslint-disable react-hooks/exhaustive-deps */
-  const handleLeftClick = useCallback(handleClick('left'), [handleClick]);
-  const handleRightClick = useCallback(handleClick('right'), [handleClick]);
-  /* eslint-enable react-hooks/exhaustive-deps */
+  const handleLeftClick = useCallback(
+    (event: React.MouseEvent<HTMLElement>) => handleClick('left')(event),
+    [handleClick]
+  );
+  const handleRightClick = useCallback(
+    (event: React.MouseEvent<HTMLElement>) => handleClick('right')(event),
+    [handleClick]
+  );
 
   const handleDownEvent = useCallback(() => {
     if (!hasOverflow) return;

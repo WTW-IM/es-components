@@ -45,8 +45,8 @@ const TableBase = styled.table<TableBaseProps>`
   }
 
   th {
-    font-family: 'Source Sans Pro', 'Segoe UI', Segoe, Calibri, Tahoma,
-      sans-serif;
+    font-family:
+      'Source Sans Pro', 'Segoe UI', Segoe, Calibri, Tahoma, sans-serif;
     font-weight: bold;
     line-height: ${props => props.theme.font.baseLineHeight};
     padding: ${props => props.cellPadding};

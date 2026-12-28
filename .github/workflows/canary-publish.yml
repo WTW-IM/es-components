@@ -7,11 +7,6 @@ on:
 permissions:
   id-token: write # Required for OIDC
   contents: write
-  actions: write
-  attestations: write
-
-env:
-  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
 jobs:
   deploy_canary:
@@ -31,6 +26,9 @@ jobs:
           cache: 'npm'
           registry-url: 'https://registry.npmjs.org'
 
+      - name: Update npm for trusted publishing
+        run: npm install -g npm@^11.5.1 # OIDC publishing needs npm >= 11.5.1
+
       - run: |
           npm ci --prefer-offline --no-audit
 
@@ -39,26 +37,11 @@ jobs:
           git config user.name "ES-Components Lerna Publish Bot"
           git config user.email "es-components-bot@wtw.org"
 
-      # The theme packages' npm Trusted Publishing is registered for a
-      # different workflow file, so they get rejected (E403) when
-      # publishing from this one. Marking them private makes lerna skip
-      # them so es-components can still publish a canary build on its
-      # own. lerna requires a clean working tree before publishing, so
-      # this change is committed locally in this ephemeral CI checkout
-      # only (never pushed to origin). Remove this step once Trusted
-      # Publishing is reworked to cover all publish workflows.
-      - name: Exclude unpublishable theme packages
-        run: |
-          for pkg in es-components-wtw-theme es-components-via-theme es-components-wtw-legacy-theme; do
-            npm pkg set --json "private=true" --prefix "packages/$pkg"
-          done
-          git commit -am "Build: [skip ci][skip-release] temporarily mark unpublishable theme packages private for canary"
-
       - name: Lerna Publish
         run: |
           preId=$(git rev-parse --abbrev-ref HEAD | tr "[:upper:]" "[:lower:]")
           echo "Publishing a canary release..."
-          npx lerna publish \
+          bash workflow-helpers/publish-with-auth-hint.sh npx lerna publish \
             --canary \
             --force-publish \
             --preid canary-$preId \

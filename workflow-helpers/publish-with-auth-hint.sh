@@ -8,6 +8,10 @@ status=0
 "$@" 2>&1 | tee "$log" || status=$?
 
 if [ "$status" -eq 0 ]; then
+  if [[ -n "${PUBLISH_SUMMARY_FILE:-}" ]] && grep -q 'Successfully published:' "$log" && [[ ! -s "$PUBLISH_SUMMARY_FILE" ]]; then
+    echo "::error title=Publish summary missing::Lerna published packages but did not create the publish summary required for OIDC verification."
+    exit 1
+  fi
   exit 0
 fi
 

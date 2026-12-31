@@ -19,6 +19,8 @@
 Commit messages should follow the [eslint conventional commit](https://www.npmjs.com/package/conventional-changelog-eslint)
 structure. References to github issues are not required.
 
+Avoid `[skip ci]` in the latest pull request commit message when CI checks are needed.
+
 Submit a pull request when you're ready to have your code reviewed and apply the `ready for review` label.
 If you are on the WTW IM-Technology Teams network, you should also message `@Customization Team` in
 the "Enrollment - Customization" Teams channel.

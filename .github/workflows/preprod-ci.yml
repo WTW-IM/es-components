@@ -45,7 +45,10 @@ jobs:
           git config user.email "es-components-bot@wtw.org"
 
       - name: Lerna Publish
+        env:
+          PUBLISH_SUMMARY_FILE: ${{ runner.temp }}/npm-pre-prod-published.json
         run: |
+          rm -f "$PUBLISH_SUMMARY_FILE"
           bash workflow-helpers/publish-with-auth-hint.sh npx lerna publish \
             --conventional-commits \
             --changelog-preset @aabenoja/conventional-changelog-eslint-lerna \
@@ -53,11 +56,14 @@ jobs:
             --dist-tag pre-prod \
             --preid pre-prod \
             --allow-branch pre-prod \
+            --summary-file "$PUBLISH_SUMMARY_FILE" \
             --yes
 
       - name: Verify npm trusted publishing
         shell: pwsh
-        run: ./workflow-helpers/check-npm-oidc.ps1 -Tags pre-prod -FailOnUntrusted
+        env:
+          PUBLISH_SUMMARY_FILE: ${{ runner.temp }}/npm-pre-prod-published.json
+        run: ./workflow-helpers/check-npm-oidc.ps1 -Tags pre-prod -PublishedPackagesFile $env:PUBLISH_SUMMARY_FILE -FailOnUntrusted
 
   docs:
     if: ${{ github.ref == 'refs/heads/pre-prod' }}

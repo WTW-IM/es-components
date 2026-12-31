@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [21.16.2](https://github.com/WTW-IM/es-components/compare/v21.16.2-pre-prod.0...v21.16.2) (2026-12-31)
+
+### Build
+
+- temporarily ignore legacy squash commit in commitlint ([28f2bf2](https://github.com/WTW-IM/es-components/commit/28f2bf268cda2e9e7495044befd16952fb1ea435))
+
+### Docs
+
+- clarify CI-skip guidance for pull request commit messages ([02381ff](https://github.com/WTW-IM/es-components/commit/02381ff1070f2e7c855081f7ae1ec90af8b11766))
+
 ## [21.16.2-pre-prod.0](https://github.com/WTW-IM/es-components/compare/v21.16.1...v21.16.2-pre-prod.0) (2026-12-28)
 
 **Note:** Version bump only for package es-components-monorepo
